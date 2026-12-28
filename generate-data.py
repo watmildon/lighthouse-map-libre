@@ -11,8 +11,11 @@ for diff-friendly git history. Elements are sorted by OSM id.
 """
 
 import argparse
+import http.client
 import json
 import os
+import time
+import urllib.error
 import urllib.request
 import urllib.parse
 
@@ -36,6 +39,10 @@ WHERE
   OR pp.tags ? 'seamark:light:1:character'
 """
 
+POSTPASS_TIMEOUT = 300
+# Seconds to wait before each retry; Postpass is occasionally overloaded.
+RETRY_DELAYS = (120, 300)
+
 
 def should_keep_tag(key):
     if key in KEEP_EXACT:
@@ -58,13 +65,36 @@ def strip_tags(tags):
 
 # --- Postpass fetch ---
 
+def is_transient(err):
+    """True for failures worth retrying: 5xx/429, timeouts, dropped connections."""
+    if isinstance(err, urllib.error.HTTPError):
+        return err.code >= 500 or err.code == 429
+    return isinstance(err, (urllib.error.URLError, TimeoutError, ConnectionError,
+                            http.client.HTTPException))
+
+
+def request_with_retry(req):
+    """Send req and return the response body, retrying transient failures."""
+    attempts = len(RETRY_DELAYS) + 1
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=POSTPASS_TIMEOUT) as resp:
+                return resp.read()
+        except (OSError, http.client.HTTPException) as err:
+            if attempt == attempts or not is_transient(err):
+                raise
+            delay = RETRY_DELAYS[attempt - 1]
+            print(f"  attempt {attempt}/{attempts} failed ({err}); "
+                  f"retrying in {delay}s", flush=True)
+            time.sleep(delay)
+
+
 def fetch_postpass():
     """Query Postpass and return a list of {type, id, lat, lon, tags} dicts."""
-    print("Querying Postpass API ...")
+    print("Querying Postpass API ...", flush=True)
     body = urllib.parse.urlencode({"data": POSTPASS_QUERY}).encode("utf-8")
     req = urllib.request.Request(POSTPASS_URL, data=body, method="POST")
-    with urllib.request.urlopen(req, timeout=300) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    data = json.loads(request_with_retry(req).decode("utf-8"))
 
     features = data.get("features", [])
     print(f"  {len(features)} features returned")
