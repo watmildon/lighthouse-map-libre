@@ -60,6 +60,24 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
+          13.5858658,
+          52.415907
+        ]
+      },
+      "properties": {
+        "id": 431043589,
+        "character": "Fl.R.4s",
+        "name": "6",
+        "sequence": null,
+        "period": null,
+        "group": null
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
           25.700680135,
           -34.029018333
         ]
