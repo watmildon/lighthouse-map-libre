@@ -1,6 +1,9 @@
 <video src="https://github.com/user-attachments/assets/5d5eceb5-f704-4886-b468-f7db526ce840" autoplay loop muted playsinline controls></video>
 
 # Lighthouse Map Libre
+
+[![On GitHub's Eye View](https://img.shields.io/badge/on-GitHub's_Eye_View-39d0ff)](https://johnnythetank.github.io/githubs-eye-view/#layers=world-lighthouses)
+
 An interactive globe showing ~26,000 animated maritime light sequences from [OpenStreetMap](https://www.openstreetmap.org/), rendered with [MapLibre GL JS](https://maplibre.org/) v5.
 
 It parses `seamark:*` tags from OSM data — including sequence, character, period, colour, and range — and animates them as coloured circles on a Canvas 2D overlay. Lights without an explicit sequence are synthesized from their character type and period.
